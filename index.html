@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dice Task Picker</title>
+<meta name="theme-color" content="#b4532a">
+<meta name="description" content="Roll the dice and let them pick your next task.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  --bg: #fbf5ec; --card: #fffaf2; --ink: #2c1d14; --muted: #6f5a4b; --line: #e6d8c6;
+  --accent: #b4532a; --accent-ink: #fffaf2; --soft: #f3e6d3; --shadow: rgba(80, 40, 15, .12);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d1511; --card: #2a1e18; --ink: #f6eadb; --muted: #c2ad9a; --line: #4a382c;
+    --accent: #e0794a; --accent-ink: #1d1511; --soft: #36271f; --shadow: rgba(0, 0, 0, .4);
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px; line-height: 1.45;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+}
+main { max-width: 560px; margin: 0 auto; }
+h1 { font-size: 26px; margin: 4px 0 2px; }
+h2 { font-size: 19px; margin: 0 0 10px; }
+p { margin: 0 0 10px; }
+.sub { color: var(--muted); margin-bottom: 16px; }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px var(--shadow);
+}
+button {
+  font: inherit; color: var(--ink); background: var(--soft); border: 1px solid var(--line);
+  border-radius: 12px; padding: 10px 14px; min-height: 44px; cursor: pointer;
+}
+button:active { transform: scale(.98); }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 650; }
+button.danger { color: var(--accent); }
+#roll {
+  width: 100%; min-height: 76px; font-size: 28px; border-radius: 20px; letter-spacing: .5px;
+  box-shadow: 0 6px 0 rgba(0,0,0,.18);
+}
+#roll:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.18); }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.row.between { justify-content: space-between; }
+.switch { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; cursor: pointer; min-height: 44px; }
+.switch input { width: 22px; height: 22px; accent-color: var(--accent); }
+.hint { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+.dice { display: flex; gap: 14px; justify-content: center; margin: 16px 0 8px; }
+.die { text-align: center; flex: 0 1 110px; }
+.die svg { width: 100%; height: auto; display: block; }
+.die span { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+.die.tumble svg { animation: tumble .35s linear infinite; }
+@keyframes tumble { 0% { transform: rotate(-6deg) } 50% { transform: rotate(6deg) translateY(-4px) } 100% { transform: rotate(-6deg) } }
+@media (prefers-reduced-motion: reduce) { .die.tumble svg { animation: none; } }
+.result { border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 12px; }
+.mode { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .6px; }
+.task { font-size: 23px; font-weight: 700; line-height: 1.25; margin: 4px 0 6px; }
+.time { font-size: 17px; font-weight: 600; }
+.note { color: var(--muted); font-size: 14px; margin-top: 8px; overflow-wrap: anywhere; }
+.faces { color: var(--muted); font-size: 12px; margin-top: 8px; }
+.odds { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 10px 0; }
+.odds div { text-align: center; font-size: 11px; color: var(--muted); }
+.odds svg { width: 100%; height: auto; display: block; margin-bottom: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+td.n { width: 34px; text-align: right; color: var(--muted); }
+td.t { white-space: nowrap; text-align: right; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.tabs button { flex: 1 1 auto; padding: 8px 10px; }
+.tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 650; }
+label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 3px; }
+input[type=text] {
+  width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 44px;
+}
+.edit-item { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 12px; margin-bottom: 12px; background: var(--bg); }
+.hist { list-style: none; padding: 0; margin: 0; }
+.hist li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.hist li:last-child { border-bottom: 0; }
+.hist .when { color: var(--muted); font-size: 13px; }
+.hist .what { font-weight: 600; }
+.hist .meta { color: var(--muted); font-size: 13px; }
+.foot { text-align: center; color: var(--muted); font-size: 13px; margin-top: 8px; }
+.install { display: none; }
+.install.show { display: block; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Dice Task Picker</h1>
+  <p class="sub">Don't want to choose? Roll. The dice pick a mode, then a task. About half work and half rest.</p>
+
+  <div class="card install" id="installCard">
+    <div class="row between">
+      <span>Install this on your phone to use it offline.</span>
+      <button class="primary" id="installBtn">Install app</button>
+    </div>
+  </div>
+
+  <section class="card" aria-label="Roll">
+    <button class="primary" id="roll">Roll</button>
+    <label class="switch"><input type="checkbox" id="fair"> <span>Reroll once per day</span></label>
+    <p class="hint" id="ruleLine"></p>
+    <div class="dice" id="dice" hidden>
+      <div class="die" id="dieMode"></div>
+      <div class="die" id="dieTask"></div>
+    </div>
+    <div class="result" id="result" hidden></div>
+  </section>
+
+  <section class="card" aria-label="Today's rolls" id="histCard" hidden>
+    <div class="row between"><h2>Today's rolls</h2><button id="clearHist" class="danger">Clear</button></div>
+    <ul class="hist" id="hist"></ul>
+  </section>
+
+  <section class="card" aria-label="How the dice work">
+    <h2>How the dice work</h2>
+    <p>The first die is a d6 that picks the mode. The second die fits the list: d6, d8, d10, d12, or d20. If the die has more faces than the list has tasks, extra faces are rolled again so every task has the same chance.</p>
+    <div class="odds" id="odds"></div>
+    <table>
+      <thead><tr><th>Faces</th><th>Mode</th><th>Odds</th></tr></thead>
+      <tbody id="oddsTable"></tbody>
+    </table>
+  </section>
+
+  <section class="card" aria-label="The tables">
+    <div class="row between"><h2>The tables</h2><button id="editToggle">Edit</button></div>
+    <div class="tabs" id="tabs" role="group" aria-label="Choose a table"></div>
+    <p class="hint" id="dieNote"></p>
+    <div id="tableView"></div>
+    <div id="addForm">
+      <label for="newTitle">New task</label>
+      <input type="text" id="newTitle" placeholder="What should the dice be able to pick" autocomplete="off">
+      <label for="newTime">Time estimate</label>
+      <input type="text" id="newTime" placeholder="30 min" autocomplete="off">
+      <label for="newNote">Note, optional</label>
+      <input type="text" id="newNote" placeholder="A deadline or a reminder" autocomplete="off">
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="addBtn">Add to this table</button>
+        <button id="restoreBtn" class="danger">Restore defaults</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">Everything is saved on this phone. Works offline once installed.</p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "mf-dice-picker-v1";
+  var MODES = ["money", "project", "learn", "relax"];
+  var META = {
+    money:   { label: "Money move",        short: "Money",   faces: "1 or 2", odds: "2 in 6" },
+    project: { label: "Project or home",   short: "Project", faces: "3",      odds: "1 in 6" },
+    learn:   { label: "Learn or create",   short: "Learn",   faces: "4",      odds: "1 in 6" },
+    relax:   { label: "Relax or recharge", short: "Relax",   faces: "5 or 6", odds: "2 in 6" }
+  };
+
+  var SEED = {
+    money: [
+      { id: "money-1", title: "Submit the Shophand $5k grant, due Mon Nov 30", time: "20 min", note: "Answers are already drafted. Open free Instagram and LinkedIn accounts if you need them, follow @Shophand on Instagram, X, LinkedIn, and Facebook, then apply at https://www.shophand.com/small-business-boost-grant" },
+      { id: "money-2", title: "Start a brand-video portfolio with 3 phone clips", time: "45 min", note: "Film welding jewelry, tallow soap, or the freeze dryer." },
+      { id: "money-3", title: "List intention soap on michaelsmanifestations.com", time: "30 min", note: "Plenty, Still Water, and Inner Glow at $9 a bar, $24 gift set." },
+      { id: "money-4", title: "Pitch guest soap to one Minocqua rental or resort", time: "25 min", note: "" },
+      { id: "money-5", title: "Draft a realtor closing-gift set offer", time: "30 min", note: "" },
+      { id: "money-6", title: "Post about the 321 E Front St pop-up on Facebook or Marketplace", time: "15 min", note: "" },
+      { id: "money-7", title: "Start Verizon Digital Ready courses, 2 due Dec 7", time: "45 min", note: "Finish 2 courses by Dec 7 for a $10k grant shot." }
+    ],
+    project: [
+      { id: "project-1", title: "Make a 2 lb batch of hot-process tallow soap", time: "2 hr", note: "Crock-pot batch." },
+      { id: "project-2", title: "Freeze-dry a botanical powder batch", time: "30 min", note: "Hands-on time to load and start the dryer. The machine runs longer on its own." },
+      { id: "project-3", title: "Tidy or clean up the shop", time: "45 min", note: "" },
+      { id: "project-4", title: "Call Focus on Energy about lighting or water heater rebates", time: "20 min", note: "800-762-7077. Install by Dec 31, apply by Jan 31, 2027." },
+      { id: "project-5", title: "Website cleanup", time: "45 min", note: "" },
+      { id: "project-6", title: "Plan a vegetarian meal", time: "20 min", note: "The household loves coconut milk, chickpeas, and cheese." }
+    ],
+    learn: [
+      { id: "learn-1", title: "Study for massage school", time: "45 min", note: "Serenity Now School of Massage, graduating mid-July 2027." },
+      { id: "learn-2", title: "Practice a massage routine", time: "30 min", note: "" },
+      { id: "learn-3", title: "Design an intention soap label", time: "30 min", note: "" },
+      { id: "learn-4", title: "Film one Northwoods nature clip for stock footage", time: "40 min", note: "Lakes, snow, or loons." },
+      { id: "learn-5", title: "Brainstorm one new permanent jewelry idea", time: "15 min", note: "" }
+    ],
+    relax: [
+      { id: "relax-1", title: "Play Diablo 4", time: "45 min", note: "" },
+      { id: "relax-2", title: "Steam Deck game of your choice", time: "45 min", note: "" },
+      { id: "relax-3", title: "Go for a walk outside or by a lake", time: "30 min", note: "" },
+      { id: "relax-4", title: "Brew a fresh light roast coffee and do nothing", time: "20 min", note: "" },
+      { id: "relax-5", title: "Nap or rest for 30 minutes", time: "30 min", note: "" },
+      { id: "relax-6", title: "Quality time with Sylvia and Olivia, or with Sam", time: "45 min", note: "If the girls are over, spend time with them. If not, spend time with Sam." }
+    ]
+  };
+
+  var PIPS = {
+    1: [[.5,.5]],
+    2: [[.28,.28],[.72,.72]],
+    3: [[.28,.28],[.5,.5],[.72,.72]],
+    4: [[.28,.28],[.72,.28],[.28,.72],[.72,.72]],
+    5: [[.28,.28],[.72,.28],[.5,.5],[.28,.72],[.72,.72]],
+    6: [[.28,.28],[.72,.28],[.28,.5],[.72,.5],[.28,.72],[.72,.72]]
+  };
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  var state = { tables: clone(SEED), history: [], fair: true, rerollUsedOn: "" };
+  var tab = "money";
+  var editing = false;
+  var rolling = false;
+  var lastResult = null;
+  var empty = null;
+
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function clock(d) {
+    var h = d.getHours(), m = String(d.getMinutes()).padStart(2, "0");
+    var ap = h >= 12 ? "PM" : "AM";
+    h = h % 12; if (h === 0) h = 12;
+    return h + ":" + m + " " + ap;
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var p = JSON.parse(raw);
+      if (p.tables) {
+        MODES.forEach(function (m) {
+          var list = p.tables[m];
+          if (Array.isArray(list) && list.length) {
+            var out = [];
+            list.forEach(function (t, i) {
+              if (t && typeof t.title === "string" && t.title.trim()) {
+                out.push({
+                  id: typeof t.id === "string" && t.id ? t.id : m + "-" + (i + 1),
+                  title: t.title.trim(),
+                  time: typeof t.time === "string" && t.time.trim() ? t.time.trim() : "30 min",
+                  note: typeof t.note === "string" ? t.note : ""
+                });
+              }
+            });
+            if (out.length) state.tables[m] = out;
+          }
+        });
+      }
+      var td = today();
+      if (Array.isArray(p.history)) {
+        state.history = p.history.filter(function (r) { return r && r.date === td && MODES.indexOf(r.mode) >= 0 && typeof r.task === "string"; });
+      }
+      state.fair = p.fair !== false;
+      state.rerollUsedOn = p.rerollUsedOn === td ? td : "";
+    } catch (e) { /* keep defaults */ }
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* storage blocked */ }
+  }
+
+  function dieSides(n) {
+    if (n <= 6) return 6; if (n <= 8) return 8; if (n <= 10) return 10; if (n <= 12) return 12; if (n <= 20) return 20; return n;
+  }
+  function rnd(sides) {
+    if (window.crypto && crypto.getRandomValues) {
+      var buf = new Uint32Array(1), max = Math.floor(4294967296 / sides) * sides, x;
+      do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= max);
+      return 1 + (x % sides);
+    }
+    return 1 + Math.floor(Math.random() * sides);
+  }
+  function rndMapped(sides, count) {
+    var f = rnd(sides);
+    while (f > count) f = rnd(sides);
+    return f;
+  }
+  function modeFromFace(f) { return f <= 2 ? "money" : f === 3 ? "project" : f === 4 ? "learn" : "relax"; }
+  function reduced() { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  var NS = "http://www.w3.org/2000/svg";
+  function dieSvg(face, sides, big) {
+    var s = document.createElementNS(NS, "svg");
+    s.setAttribute("viewBox", "0 0 100 100");
+    s.setAttribute("aria-hidden", "true");
+    var r = document.createElementNS(NS, "rect");
+    r.setAttribute("x", 3); r.setAttribute("y", 3); r.setAttribute("width", 94); r.setAttribute("height", 94);
+    r.setAttribute("rx", 16);
+    r.setAttribute("fill", "var(--card)"); r.setAttribute("stroke", "var(--ink)"); r.setAttribute("stroke-width", big ? 3 : 2);
+    s.appendChild(r);
+    if (sides <= 6 && face >= 1 && face <= 6) {
+      PIPS[face].forEach(function (p) {
+        var c = document.createElementNS(NS, "circle");
+        c.setAttribute("cx", p[0] * 100); c.setAttribute("cy", p[1] * 100); c.setAttribute("r", 8);
+        c.setAttribute("fill", "var(--ink)");
+        s.appendChild(c);
+      });
+    } else {
+      var t = document.createElementNS(NS, "text");
+      t.setAttribute("x", 50); t.setAttribute("y", 56); t.setAttribute("text-anchor", "middle");
+      t.setAttribute("font-size", 40); t.setAttribute("font-weight", 700); t.setAttribute("fill", "var(--ink)");
+      t.textContent = String(face);
+      s.appendChild(t);
+      var u = document.createElementNS(NS, "text");
+      u.setAttribute("x", 50); u.setAttribute("y", 82); u.setAttribute("text-anchor", "middle");
+      u.setAttribute("font-size", 14); u.setAttribute("fill", "var(--muted)");
+      u.textContent = "d" + sides;
+      s.appendChild(u);
+    }
+    return s;
+  }
+  function showDie(host, face, sides, label, tumbling) {
+    host.textContent = "";
+    host.className = "die" + (tumbling ? " tumble" : "");
+    host.appendChild(dieSvg(face, sides, true));
+    host.appendChild(el("span", "", label));
+  }
+
+  function todays() { var td = today(); return state.history.filter(function (r) { return r.date === td; }); }
+  function rerollUsed() { return state.fair && (state.rerollUsedOn === today() || todays().length >= 2); }
+
+  function renderRoll() {
+    var n = todays().length;
+    var used = rerollUsed();
+    var nextIsReroll = state.fair && n >= 1 && !used;
+    var btn = $("roll");
+    btn.disabled = rolling || (state.fair && used);
+    btn.textContent = rolling ? "Rolling..." : nextIsReroll ? "Reroll" : (state.fair && used) ? "Reroll used" : "Roll";
+    $("fair").checked = state.fair;
+    var line = "Fair rule is off, so you can roll as often as you like.";
+    if (state.fair && n === 0) line = "Your first roll stands, with one free reroll today.";
+    else if (state.fair && nextIsReroll) line = "You have one free reroll left today.";
+    else if (state.fair && used) line = "That's your roll for today. The free reroll is used. Turn the fair rule off if you want to roll again.";
+    $("ruleLine").textContent = line;
+  }
+
+  function renderResult() {
+    var box = $("result");
+    box.textContent = "";
+    if (empty) {
+      box.hidden = false;
+      box.appendChild(el("p", "", META[empty].label + " came up, but that table is empty. Add a task, then roll again. This one did not count."));
+      return;
+    }
+    if (!lastResult) { box.hidden = true; return; }
+    box.hidden = false;
+    box.appendChild(el("div", "mode", META[lastResult.mode].label));
+    box.appendChild(el("div", "task", lastResult.task.title));
+    box.appendChild(el("div", "time", "About " + lastResult.task.time));
+    if (lastResult.task.note) box.appendChild(el("div", "note", lastResult.task.note));
+    box.appendChild(el("div", "faces", "Mode d6 came up " + lastResult.modeFace + ". Task d" + lastResult.sides + " came up " + lastResult.taskFace + "."));
+  }
+
+  function renderHistory() {
+    var list = todays();
+    $("histCard").hidden = list.length === 0;
+    var ul = $("hist");
+    ul.textContent = "";
+    list.forEach(function (r) {
+      var li = el("li");
+      li.appendChild(el("div", "when", r.clock + (r.kind === "reroll" ? " (free reroll)" : "")));
+      li.appendChild(el("div", "what", r.task));
+      li.appendChild(el("div", "meta", META[r.mode].label + ". About " + r.time + ". Mode d6: " + r.modeFace + ", task d" + r.sides + ": " + r.taskFace + "."));
+      ul.appendChild(li);
+    });
+  }
+
+  function renderOdds() {
+    var host = $("odds");
+    host.textContent = "";
+    [[1,"Money"],[2,"Money"],[3,"Project"],[4,"Learn"],[5,"Relax"],[6,"Relax"]].forEach(function (c) {
+      var d = el("div");
+      var svg = dieSvg(c[0], 6, false);
+      d.appendChild(svg);
+      d.appendChild(document.createTextNode(c[1]));
+      host.appendChild(d);
+    });
+    var tb = $("oddsTable");
+    tb.textContent = "";
+    MODES.forEach(function (m) {
+      var tr = el("tr");
+      tr.appendChild(el("td", "", META[m].faces));
+      tr.appendChild(el("td", "", META[m].label));
+      tr.appendChild(el("td", "", META[m].odds));
+      tb.appendChild(tr);
+    });
+  }
+
+  function renderTabs() {
+    var host = $("tabs");
+    host.textContent = "";
+    MODES.forEach(function (m) {
+      var b = el("button", "", META[m].short + " (" + state.tables[m].length + ")");
+      b.type = "button";
+      b.setAttribute("aria-pressed", m === tab ? "true" : "false");
+      b.addEventListener("click", function () { tab = m; renderTables(); });
+      host.appendChild(b);
+    });
+  }
+
+  function renderTables() {
+    renderTabs();
+    var list = state.tables[tab];
+    $("dieNote").textContent = META[tab].label + ". This list uses a d" + dieSides(list.length) + ".";
+    $("editToggle").textContent = editing ? "Done" : "Edit";
+    var host = $("tableView");
+    host.textContent = "";
+    if (editing) {
+      list.forEach(function (t, i) {
+        var box = el("div", "edit-item");
+        box.appendChild(el("div", "hint", "Face " + (i + 1)));
+        [["Task", "title"], ["Time", "time"], ["Note, optional", "note"]].forEach(function (f) {
+          var lab = el("label", "", f[0]);
+          var inp = el("input"); inp.type = "text"; inp.value = t[f[1]]; inp.autocomplete = "off";
+          inp.addEventListener("input", function () { t[f[1]] = inp.value; save(); });
+          inp.addEventListener("blur", function () {
+            if (f[1] === "time" && !t.time.trim()) { t.time = "30 min"; inp.value = t.time; save(); }
+          });
+          box.appendChild(lab); box.appendChild(inp);
+        });
+        var rm = el("button", "danger", "Remove");
+        rm.type = "button"; rm.style.marginTop = "10px";
+        rm.addEventListener("click", function () {
+          state.tables[tab] = state.tables[tab].filter(function (x) { return x.id !== t.id; });
+          save(); renderTables();
+        });
+        box.appendChild(rm);
+        host.appendChild(box);
+      });
+      return;
+    }
+    if (!list.length) { host.appendChild(el("p", "hint", "This table has no tasks yet.")); return; }
+    var table = el("table");
+    var thead = el("thead"), hr = el("tr");
+    ["Die", "Task", "Time"].forEach(function (h) { hr.appendChild(el("th", "", h)); });
+    thead.appendChild(hr); table.appendChild(thead);
+    var tbody = el("tbody");
+    list.forEach(function (t, i) {
+      var tr = el("tr");
+      tr.appendChild(el("td", "n", String(i + 1)));
+      var td = el("td");
+      td.appendChild(document.createTextNode(t.title));
+      if (t.note) td.appendChild(el("div", "note", t.note));
+      tr.appendChild(td);
+      tr.appendChild(el("td", "t", t.time));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    host.appendChild(table);
+  }
+
+  async function roll() {
+    if (rolling) return;
+    if (state.fair && rerollUsed()) return;
+    rolling = true; empty = null;
+    var prior = todays().length;
+    var isReroll = state.fair && prior >= 1;
+    renderRoll();
+    $("dice").hidden = false;
+    var quick = reduced();
+    var mFace = rnd(6), mode = modeFromFace(mFace);
+    var i;
+    if (quick) {
+      showDie($("dieMode"), mFace, 6, "Mode (d6)", false);
+      $("dieTask").textContent = ""; $("dieTask").className = "die";
+    } else {
+      $("dieTask").textContent = ""; $("dieTask").className = "die";
+      for (i = 0; i < 10; i++) {
+        showDie($("dieMode"), rnd(6), 6, "Mode (d6)", true);
+        await wait(50 + i * 14);
+      }
+      showDie($("dieMode"), mFace, 6, "Mode (d6)", false);
+      await wait(250);
+    }
+    var list = state.tables[mode];
+    if (!list.length) {
+      empty = mode; lastResult = null; tab = mode;
+      rolling = false;
+      renderResult(); renderTables(); renderRoll();
+      return;
+    }
+    var sides = dieSides(list.length), tFace = rndMapped(sides, list.length);
+    if (quick) {
+      showDie($("dieTask"), tFace, sides, "Task (d" + sides + ")", false);
+    } else {
+      for (i = 0; i < 10; i++) {
+        showDie($("dieTask"), rnd(sides), sides, "Task (d" + sides + ")", true);
+        await wait(50 + i * 14);
+      }
+      showDie($("dieTask"), tFace, sides, "Task (d" + sides + ")", false);
+    }
+    var task = list[tFace - 1];
+    lastResult = { mode: mode, task: task, modeFace: mFace, taskFace: tFace, sides: sides };
+    var now = new Date();
+    state.history.unshift({
+      id: "roll-" + now.getTime(), clock: clock(now), date: today(), mode: mode, task: task.title, time: task.time,
+      modeFace: mFace, taskFace: tFace, sides: sides, kind: isReroll ? "reroll" : "roll"
+    });
+    if (isReroll) state.rerollUsedOn = today();
+    save();
+    tab = mode;
+    rolling = false;
+    renderResult(); renderHistory(); renderTables(); renderRoll();
+  }
+
+  function init() {
+    load();
+    renderOdds(); renderRoll(); renderHistory(); renderResult(); renderTables();
+
+    $("roll").addEventListener("click", roll);
+    $("fair").addEventListener("change", function (e) { state.fair = e.target.checked; save(); renderRoll(); });
+    $("clearHist").addEventListener("click", function () {
+      if (confirm("Clear today's rolls? This also gives you back your free reroll.")) {
+        state.history = []; state.rerollUsedOn = ""; lastResult = null; empty = null;
+        $("dice").hidden = true;
+        save(); renderHistory(); renderResult(); renderRoll();
+      }
+    });
+    $("editToggle").addEventListener("click", function () { editing = !editing; renderTables(); });
+    $("addBtn").addEventListener("click", function () {
+      var title = $("newTitle").value.trim();
+      if (!title) { $("newTitle").focus(); return; }
+      state.tables[tab].push({ id: tab + "-" + Date.now(), title: title, time: $("newTime").value.trim() || "30 min", note: $("newNote").value.trim() });
+      $("newTitle").value = ""; $("newTime").value = ""; $("newNote").value = "";
+      save(); renderTables();
+    });
+    $("restoreBtn").addEventListener("click", function () {
+      if (confirm("Put the " + META[tab].label + " table back to its starting list?")) {
+        state.tables[tab] = clone(SEED[tab]); save(); renderTables();
+      }
+    });
+
+    var deferred = null;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault(); deferred = e; $("installCard").classList.add("show");
+    });
+    $("installBtn").addEventListener("click", function () {
+      if (!deferred) return;
+      deferred.prompt();
+      deferred.userChoice.then(function () { deferred = null; $("installCard").classList.remove("show"); });
+    });
+    window.addEventListener("appinstalled", function () { $("installCard").classList.remove("show"); });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function () { /* offline support unavailable */ });
+      });
+    }
+  }
+  init();
+})();
+</script>
+</body>
+</html>
